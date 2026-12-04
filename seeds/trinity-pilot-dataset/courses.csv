@@ -1,0 +1,23 @@
+code,title,units,level,faculty_code,faculty_name,department_code,department_name,is_general
+GST101,Use of English and Communication Skills,2,100,FGS,Directorate of General Studies,GST,General Studies,true
+GST201,"Nigerian Peoples, Culture and Entrepreneurship",2,200,FGS,Directorate of General Studies,GST,General Studies,true
+CSC101,Introduction to Computer Science,3,100,FBAS,Faculty of Basic and Applied Sciences,CSC,Computer Science,false
+CSC201,Data Structures and Algorithms,3,200,FBAS,Faculty of Basic and Applied Sciences,CSC,Computer Science,false
+CSC301,Operating Systems and Concurrency,3,300,FBAS,Faculty of Basic and Applied Sciences,CSC,Computer Science,false
+CSC401,Software Engineering and Architecture,3,400,FBAS,Faculty of Basic and Applied Sciences,CSC,Computer Science,false
+MCB101,General Microbiology I,3,100,FBAS,Faculty of Basic and Applied Sciences,MCB,Microbiology,false
+MCB201,Microbial Physiology and Metabolism,3,200,FBAS,Faculty of Basic and Applied Sciences,MCB,Microbiology,false
+MCB301,Medical Microbiology,3,300,FBAS,Faculty of Basic and Applied Sciences,MCB,Microbiology,false
+MCB401,Industrial and Food Microbiology,3,400,FBAS,Faculty of Basic and Applied Sciences,MCB,Microbiology,false
+BUS101,Principles of Management,3,100,FAMSS,"Faculty of Arts, Management and Social Sciences",BUS,Business Administration,false
+BUS201,Organizational Behaviour,3,200,FAMSS,"Faculty of Arts, Management and Social Sciences",BUS,Business Administration,false
+BUS301,Operations and Supply Chain Management,3,300,FAMSS,"Faculty of Arts, Management and Social Sciences",BUS,Business Administration,false
+BUS401,Strategic Management,3,400,FAMSS,"Faculty of Arts, Management and Social Sciences",BUS,Business Administration,false
+ACC101,Introduction to Financial Accounting,3,100,FAMSS,"Faculty of Arts, Management and Social Sciences",ACC,Accounting,false
+ACC201,Cost and Management Accounting,3,200,FAMSS,"Faculty of Arts, Management and Social Sciences",ACC,Accounting,false
+ACC301,Auditing and Assurance Services,3,300,FAMSS,"Faculty of Arts, Management and Social Sciences",ACC,Accounting,false
+ACC401,Corporate Reporting and IFRS,3,400,FAMSS,"Faculty of Arts, Management and Social Sciences",ACC,Accounting,false
+MCM101,Introduction to Mass Communication,3,100,FAMSS,"Faculty of Arts, Management and Social Sciences",MCM,Mass Communication,false
+MCM201,News Writing and Reporting,3,200,FAMSS,"Faculty of Arts, Management and Social Sciences",MCM,Mass Communication,false
+MCM301,Broadcast Production Techniques,3,300,FAMSS,"Faculty of Arts, Management and Social Sciences",MCM,Mass Communication,false
+MCM401,"Media Law, Ethics and Policy",3,400,FAMSS,"Faculty of Arts, Management and Social Sciences",MCM,Mass Communication,false

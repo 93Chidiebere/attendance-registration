@@ -1,0 +1,15 @@
+portal_ref,staff_no,email,name,role,faculty_code,faculty_name,department_code,department_name
+tu-portal-adm-001,TU/STAFF/REG/001,registrar@trinityuniversity.edu.ng,Registrar Office (Admin),admin,,,,
+tu-portal-aud-001,TU/STAFF/AUD/001,auditor@trinityuniversity.edu.ng,Internal Auditor,auditor,,,,
+tu-portal-lec-gst,TU/STAFF/GST/005,dr.obi@trinityuniversity.edu.ng,Dr. Emeka Obi,lecturer,FGS,Directorate of General Studies,GST,General Studies
+tu-portal-hod-001,TU/STAFF/CSC/002,hod.csc@trinityuniversity.edu.ng,Prof. Ngozi Eze,hod,FBAS,Faculty of Basic and Applied Sciences,CSC,Computer Science
+tu-portal-lec-001,TU/STAFF/CSC/014,dr.balogun@trinityuniversity.edu.ng,Dr. Ibrahim Balogun,lecturer,FBAS,Faculty of Basic and Applied Sciences,CSC,Computer Science
+tu-portal-lec-002,TU/STAFF/CSC/019,dr.adebayo@trinityuniversity.edu.ng,Dr. Olufemi Adebayo,lecturer,FBAS,Faculty of Basic and Applied Sciences,CSC,Computer Science
+tu-portal-hod-002,TU/STAFF/MCB/001,hod.mcb@trinityuniversity.edu.ng,Prof. Amina Danladi,hod,FBAS,Faculty of Basic and Applied Sciences,MCB,Microbiology
+tu-portal-lec-003,TU/STAFF/MCB/011,dr.okonkwo@trinityuniversity.edu.ng,Dr. Chidinma Okonkwo,lecturer,FBAS,Faculty of Basic and Applied Sciences,MCB,Microbiology
+tu-portal-hod-003,TU/STAFF/BUS/001,hod.bus@trinityuniversity.edu.ng,Dr. Babatunde Fashola-Ojo,hod,FAMSS,"Faculty of Arts, Management and Social Sciences",BUS,Business Administration
+tu-portal-lec-004,TU/STAFF/BUS/012,s.ogunleye@trinityuniversity.edu.ng,Mr. Segun Ogunleye,lecturer,FAMSS,"Faculty of Arts, Management and Social Sciences",BUS,Business Administration
+tu-portal-hod-004,TU/STAFF/ACC/001,hod.acc@trinityuniversity.edu.ng,Prof. Funmilayo Akinola,hod,FAMSS,"Faculty of Arts, Management and Social Sciences",ACC,Accounting
+tu-portal-lec-005,TU/STAFF/ACC/015,k.nwachukwu@trinityuniversity.edu.ng,Dr. Kelechi Nwachukwu,lecturer,FAMSS,"Faculty of Arts, Management and Social Sciences",ACC,Accounting
+tu-portal-hod-005,TU/STAFF/MCM/001,hod.mcm@trinityuniversity.edu.ng,Dr. Folashade Coker,hod,FAMSS,"Faculty of Arts, Management and Social Sciences",MCM,Mass Communication
+tu-portal-lec-006,TU/STAFF/MCM/016,z.suleiman@trinityuniversity.edu.ng,Mrs. Zainab Suleiman,lecturer,FAMSS,"Faculty of Arts, Management and Social Sciences",MCM,Mass Communication

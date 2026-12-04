@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Trinity University Attendance">
+  <rect width="512" height="512" rx="96" fill="#12416C"/>
+  <!-- Flame emblem -->
+  <path d="M256 92 C230 132 228 168 256 188 C284 168 282 132 256 92 Z" fill="#E3262E"/>
+  <path d="M256 122 C244 144 244 162 256 174 C268 162 268 144 256 122 Z" fill="#F97316"/>
+  <!-- Open book waves -->
+  <path d="M132 214 Q194 188 256 218 Q318 188 380 214" fill="none" stroke="#18A4B8" stroke-width="14" stroke-linecap="round"/>
+  <path d="M132 238 Q194 212 256 242 Q318 212 380 238" fill="none" stroke="#18A4B8" stroke-width="14" stroke-linecap="round"/>
+  <path d="M132 262 Q194 236 256 266 Q318 236 380 262" fill="none" stroke="#18A4B8" stroke-width="14" stroke-linecap="round"/>
+  <!-- Monogram -->
+  <text x="256" y="366" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="112" font-weight="700" fill="#F3E3C3" letter-spacing="6">TU</text>
+  <text x="256" y="424" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="30" font-weight="600" fill="#B7D7EA" letter-spacing="4">ATTENDANCE</text>
+</svg>
