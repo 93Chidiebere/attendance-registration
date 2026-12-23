@@ -29,12 +29,20 @@ interface VenueOption {
   building: string;
 }
 
+interface OfferingOption {
+  id: string;
+  course_code: string;
+  course_title: string;
+  section: string;
+}
+
 interface LecturerWorkspaceProps {
   csrfToken: string;
   timezone: string;
   todayDate: string;
   initialSessions: LecturerSessionItem[];
   venues: VenueOption[];
+  offerings?: OfferingOption[];
 }
 
 const STATE_STYLES: Record<ClassSessionState, string> = {
@@ -61,11 +69,69 @@ export function LecturerWorkspace({
   todayDate,
   initialSessions,
   venues,
+  offerings = [],
 }: LecturerWorkspaceProps) {
   const [sessions, setSessions] = useState<LecturerSessionItem[]>(initialSessions);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  const [adhocOpen, setAdhocOpen] = useState(false);
+  const [adhocOfferingId, setAdhocOfferingId] = useState(offerings[0]?.id ?? "");
+  const [adhocVenueId, setAdhocVenueId] = useState(venues[0]?.id ?? "");
+  const [adhocDuration, setAdhocDuration] = useState("60");
+  const [adhocNote, setAdhocNote] = useState("");
+
+  async function handleStartAdhoc(e: React.FormEvent) {
+    e.preventDefault();
+    if (!adhocOfferingId || !adhocVenueId) return;
+    setBusyId("adhoc");
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/sessions/adhoc", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          offering_id: adhocOfferingId,
+          venue_id: adhocVenueId,
+          duration_minutes: Number(adhocDuration) || 60,
+          note: adhocNote || undefined,
+        }),
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body?.error?.message ?? "Failed to open ad-hoc session");
+      const offering = offerings.find((o) => o.id === adhocOfferingId);
+      const venue = venues.find((v) => v.id === adhocVenueId);
+      const created: LecturerSessionItem = {
+        id: body.session.id,
+        offering_id: body.session.offering_id,
+        course_code: offering?.course_code ?? "COURSE",
+        course_title: offering?.course_title ?? "",
+        section: offering?.section ?? "A",
+        venue_id: body.session.venue_id,
+        venue_name: venue?.name ?? "Venue",
+        session_date: body.session.session_date,
+        scheduled_start: body.session.scheduled_start,
+        scheduled_end: body.session.scheduled_end,
+        state: "open",
+        opened_at: body.session.opened_at,
+        closed_at: null,
+        authorised: false,
+        unauthorised_reason: body.session.unauthorised_reason ?? "unscheduled_adhoc_session",
+        note: body.session.note ?? null,
+      };
+      setSessions((prev) => [created, ...prev]);
+      setAdhocOpen(false);
+      setAdhocNote("");
+      setNotice("Live ad-hoc session opened (flagged for HOD oversight). Click 'Display Live QR' below!");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not start ad-hoc session");
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   const [closeNoteById, setCloseNoteById] = useState<Record<string, string>>({});
   const [cancelTargetId, setCancelTargetId] = useState<string | null>(null);
@@ -555,6 +621,85 @@ export function LecturerWorkspace({
         <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           {notice}
         </div>
+      ) : null}
+
+      {offerings.length > 0 && venues.length > 0 ? (
+        <section className="rounded-2xl bg-white border border-slate-200 p-4 shadow-xs space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">
+                Start Ad-Hoc / Unscheduled Session Now
+              </h2>
+              <p className="text-xs text-slate-500">
+                Opens an instant live QR attendance session outside your scheduled slot (automatically flagged for HOD review).
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAdhocOpen((v) => !v)}
+              className="min-h-10 px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
+              style={{ backgroundColor: "var(--brand-accent)" }}
+            >
+              {adhocOpen ? "Cancel" : "+ Start Live Session Now"}
+            </button>
+          </div>
+
+          {adhocOpen ? (
+            <form onSubmit={handleStartAdhoc} className="pt-3 border-t border-slate-100 space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <select
+                  required
+                  value={adhocOfferingId}
+                  onChange={(e) => setAdhocOfferingId(e.target.value)}
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white"
+                >
+                  {offerings.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.course_code} — {o.course_title}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  required
+                  value={adhocVenueId}
+                  onChange={(e) => setAdhocVenueId(e.target.value)}
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white"
+                >
+                  {venues.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name} ({v.building})
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={adhocDuration}
+                  onChange={(e) => setAdhocDuration(e.target.value)}
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white"
+                >
+                  <option value="60">60 minutes</option>
+                  <option value="90">90 minutes</option>
+                  <option value="120">120 minutes</option>
+                </select>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  value={adhocNote}
+                  onChange={(e) => setAdhocNote(e.target.value)}
+                  placeholder="Optional reason/topic (e.g. Makeup lecture / Live pilot demo)"
+                  className="flex-1 min-w-52 rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                />
+                <button
+                  type="submit"
+                  disabled={busyId === "adhoc"}
+                  className="min-h-10 px-5 py-2 rounded-xl text-xs font-bold text-white cursor-pointer disabled:opacity-60"
+                  style={{ backgroundColor: "var(--brand-primary)" }}
+                >
+                  {busyId === "adhoc" ? "Opening..." : "Open Session & Enable QR"}
+                </button>
+              </div>
+            </form>
+          ) : null}
+        </section>
       ) : null}
 
       <section className="space-y-3">

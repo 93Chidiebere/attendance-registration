@@ -21,7 +21,7 @@ export default async function LecturerPage() {
 
   const todayDate = toInstitutionWallClock(new Date(), branding.timezone).dateStr;
 
-  const [sessionsRes, venuesRes] = await Promise.all([
+  const [sessionsRes, venuesRes, offeringsRes] = await Promise.all([
     db.query<LecturerSessionItem>(
       `SELECT ${PUBLIC_SESSION_COLUMNS}
          FROM class_sessions cs
@@ -34,12 +34,26 @@ export default async function LecturerPage() {
              SELECT 1 FROM offering_lecturers ol
               WHERE ol.offering_id = cs.offering_id AND ol.lecturer_id = $1
            )
-        ORDER BY cs.scheduled_start ASC
+        ORDER BY cs.scheduled_start DESC
         LIMIT 40`,
       [user.id],
     ),
     db.query<{ id: string; name: string; building: string }>(
       `SELECT id, name, building FROM venues ORDER BY name ASC`,
+    ),
+    db.query<{ id: string; course_code: string; course_title: string; section: string }>(
+      user.role === "admin"
+        ? `SELECT co.id, c.code AS course_code, c.title AS course_title, co.section
+             FROM course_offerings co
+             JOIN courses c ON c.id = co.course_id
+            ORDER BY c.code ASC`
+        : `SELECT co.id, c.code AS course_code, c.title AS course_title, co.section
+             FROM course_offerings co
+             JOIN courses c ON c.id = co.course_id
+             JOIN offering_lecturers ol ON ol.offering_id = co.id
+            WHERE ol.lecturer_id = $1
+            ORDER BY c.code ASC`,
+      user.role === "admin" ? [] : [user.id],
     ),
   ]);
 
@@ -85,6 +99,7 @@ export default async function LecturerPage() {
           todayDate={todayDate}
           initialSessions={serializedSessions}
           venues={venuesRes.rows}
+          offerings={offeringsRes.rows}
         />
       </main>
     </div>
