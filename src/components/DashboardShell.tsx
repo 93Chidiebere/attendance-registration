@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { AuthenticatedUser } from "@/lib/auth/types";
 import type { InstitutionBranding } from "@/lib/env";
 import type { RuntimeConfig } from "@/lib/config/defaults";
+import type { NotificationItem } from "@/lib/notifications/service";
 
 interface AuditSummary {
   id: string;
@@ -21,6 +22,7 @@ interface DashboardShellProps {
   runtimeConfig: RuntimeConfig;
   csrfToken: string;
   recentAudit: AuditSummary[];
+  initialNotifications?: NotificationItem[];
   serverTimeFormatted: string;
 }
 
@@ -39,10 +41,25 @@ export function DashboardShell({
   runtimeConfig,
   csrfToken,
   recentAudit,
+  initialNotifications = [],
   serverTimeFormatted,
 }: DashboardShellProps) {
   const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notifications, setNotifications] = useState<NotificationItem[]>(initialNotifications);
+
+  async function markRead(notificationId: string) {
+    const res = await fetch(`/api/notifications/${notificationId}/read`, {
+      method: "POST",
+      headers: { "x-csrf-token": csrfToken },
+      credentials: "same-origin",
+    });
+    if (res.ok) {
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === notificationId ? { ...n, read_at: new Date().toISOString() } : n)),
+      );
+    }
+  }
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -132,11 +149,35 @@ export function DashboardShell({
                 Authoritative Server Clock ({branding.timezone})
               </p>
               <p className="text-sm font-semibold text-slate-900 mt-1">{serverTimeFormatted}</p>
-              <p className="text-xs text-emerald-700 mt-1">Phase 2 Session Lifecycle Active</p>
+              <p className="text-xs text-emerald-700 mt-1">Phase 9 Hardened &amp; Monitored</p>
             </div>
           </div>
 
           <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap gap-2.5">
+            {user.role === "student" || user.role === "course_rep" ? (
+              <>
+                <Link
+                  href="/scan"
+                  className="min-h-11 px-5 py-2.5 rounded-xl text-sm font-bold text-white inline-flex items-center shadow-xs"
+                  style={{ backgroundColor: "var(--brand-primary)" }}
+                >
+                  Scan Classroom QR
+                </Link>
+                <Link
+                  href="/student/enrol"
+                  className="min-h-11 px-4 py-2.5 rounded-xl text-sm font-semibold text-white inline-flex items-center"
+                  style={{ backgroundColor: "var(--brand-accent)" }}
+                >
+                  Face Enrolment &amp; Consent
+                </Link>
+                <Link
+                  href="/student/attendance"
+                  className="min-h-11 px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 inline-flex items-center"
+                >
+                  My Attendance %
+                </Link>
+              </>
+            ) : null}
             {user.role === "admin" ? (
               <>
                 <Link
@@ -186,8 +227,77 @@ export function DashboardShell({
                 Department Reschedules &amp; Alerts
               </Link>
             ) : null}
+
+            {["lecturer", "hod", "admin", "auditor"].includes(user.role) ? (
+              <Link
+                href="/review"
+                className="min-h-10 px-4 py-2 rounded-xl text-sm font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 inline-flex items-center"
+              >
+                Review Queue
+              </Link>
+            ) : null}
+
+            {["hod", "admin", "auditor"].includes(user.role) ? (
+              <Link
+                href="/hod/oversight"
+                className="min-h-10 px-4 py-2 rounded-xl text-sm font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 inline-flex items-center"
+              >
+                Overrides, Disputes &amp; Absence Evidence
+              </Link>
+            ) : null}
+
+            {["lecturer", "hod", "admin", "auditor"].includes(user.role) ? (
+              <Link
+                href="/reports"
+                className="min-h-10 px-4 py-2 rounded-xl text-sm font-semibold text-white inline-flex items-center"
+                style={{ backgroundColor: "var(--brand-accent)" }}
+              >
+                Reports &amp; CSV Export
+              </Link>
+            ) : null}
           </div>
         </section>
+
+        {notifications.length > 0 ? (
+          <section className="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs">
+            <h2 className="text-base font-semibold text-slate-900">
+              Notifications ({notifications.filter((n) => !n.read_at).length} unread)
+            </h2>
+            <ul className="mt-3 divide-y divide-slate-100 text-sm">
+              {notifications.map((n) => (
+                <li key={n.id} className="py-2.5 flex items-center justify-between gap-3">
+                  <div>
+                    <p className="font-mono text-xs font-semibold text-slate-900">
+                      {n.type}
+                      {!n.read_at ? (
+                        <span className="ml-2 text-[10px] uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">
+                          New
+                        </span>
+                      ) : null}
+                    </p>
+                    <p className="text-xs text-slate-600">
+                      {String(n.payload.courseCode ?? "")}{" "}
+                      {n.payload.attendancePct !== undefined
+                        ? `· Attendance ${String(n.payload.attendancePct)}%`
+                        : ""}
+                    </p>
+                  </div>
+                  {!n.read_at ? (
+                    <button
+                      type="button"
+                      onClick={() => void markRead(n.id)}
+                      className="text-xs font-semibold text-sky-800 hover:underline cursor-pointer shrink-0"
+                    >
+                      Mark read
+                    </button>
+                  ) : (
+                    <span className="text-xs text-slate-400">Read</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs">

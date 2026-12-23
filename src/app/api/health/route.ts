@@ -1,5 +1,5 @@
 import { jsonOk, jsonError } from "@/lib/api/errors";
-import { getDb } from "@/lib/db/client";
+import { getReadyDb } from "@/lib/auth/rbac";
 import { pingRedis } from "@/lib/redis";
 import { getInstitutionBranding } from "@/lib/env";
 
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const db = getDb();
+    const db = await getReadyDb();
     await db.ping();
     const redisStatus = await pingRedis();
     const branding = getInstitutionBranding();

@@ -31,6 +31,20 @@ const envSchema = brandingEnvSchema.extend({
     .optional()
     .transform((v) => v === "true"),
   AUTH_PROVIDER: z.enum(["mock", "oidc", "saml"]).default("mock"),
+  ALLOW_MOCK_SSO_IN_PILOT: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((v) => v === "true"),
+  AUTO_MIGRATE: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((v) => v === "true"),
+  BIOMETRIC_ENCRYPTION_KEY: z
+    .string()
+    .min(32, "BIOMETRIC_ENCRYPTION_KEY must be at least 32 characters")
+    .default("dev-only-biometric-encryption-key-change-in-prod-32"),
+  FACE_VERIFIER_PROVIDER: z.enum(["local", "http"]).default("local"),
+  FACE_VERIFIER_URL: z.string().optional().default(""),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;
@@ -58,8 +72,10 @@ export function getEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     if (parsed.SESSION_SECRET.startsWith("dev-only-") || parsed.SESSION_SECRET.startsWith("replace-with-")) {
       throw new Error("SESSION_SECRET must be set to a strong random value in production.");
     }
-    if (parsed.AUTH_PROVIDER === "mock") {
-      throw new Error("AUTH_PROVIDER=mock is forbidden in production.");
+    if (parsed.AUTH_PROVIDER === "mock" && !parsed.ALLOW_MOCK_SSO_IN_PILOT) {
+      throw new Error(
+        "AUTH_PROVIDER=mock is forbidden in production unless ALLOW_MOCK_SSO_IN_PILOT=true is explicitly set for a pilot deployment.",
+      );
     }
     if (parsed.DATABASE_URL.startsWith("pglite://")) {
       throw new Error("PGlite DATABASE_URL is only for development/testing; use PostgreSQL in production.");

@@ -8,6 +8,7 @@ import { findUserById } from "@/lib/auth/users";
 import { getDb } from "@/lib/db/client";
 import { runMigrations } from "@/lib/db/migrate";
 import { getRuntimeConfig } from "@/lib/config/service";
+import { listUserNotifications } from "@/lib/notifications/service";
 import { DashboardShell } from "@/components/DashboardShell";
 
 export const dynamic = "force-dynamic";
@@ -27,21 +28,24 @@ export default async function HomePage() {
     const user = await findUserById(db, claims.sub);
 
     if (user && user.status === "active") {
-      const runtimeConfig = await getRuntimeConfig(db);
-      const auditRes = await db.query<{
-        id: string;
-        action: string;
-        entity_type: string;
-        at: string;
-        ip: string | null;
-      }>(
-        `SELECT id, action, entity_type, at::text AS at, ip
-         FROM audit_log
-         WHERE actor_id = $1
-         ORDER BY at DESC
-         LIMIT 5`,
-        [user.id],
-      );
+      const [runtimeConfig, auditRes, notifications] = await Promise.all([
+        getRuntimeConfig(db),
+        db.query<{
+          id: string;
+          action: string;
+          entity_type: string;
+          at: string;
+          ip: string | null;
+        }>(
+          `SELECT id, action, entity_type, at::text AS at, ip
+           FROM audit_log
+           WHERE actor_id = $1
+           ORDER BY at DESC
+           LIMIT 5`,
+          [user.id],
+        ),
+        listUserNotifications(db, user.id, 6),
+      ]);
 
       const serverTimeFormatted = new Intl.DateTimeFormat("en-NG", {
         timeZone: branding.timezone,
@@ -56,6 +60,7 @@ export default async function HomePage() {
           runtimeConfig={runtimeConfig}
           csrfToken={csrfToken}
           recentAudit={auditRes.rows}
+          initialNotifications={notifications}
           serverTimeFormatted={serverTimeFormatted}
         />
       );

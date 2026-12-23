@@ -46,9 +46,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" style={themeVars}>
       <body className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+        <a href="#main-content" className="skip-link">
+          Skip to main content
+        </a>
         <PwaRegistrar />
         <OfflineBanner />
-        <div className="flex-1 flex flex-col">{children}</div>
+        <div id="main-content" tabIndex={-1} className="flex-1 flex flex-col outline-none">
+          {children}
+        </div>
       </body>
     </html>
   );

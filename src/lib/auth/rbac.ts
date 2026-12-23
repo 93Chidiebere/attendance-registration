@@ -17,11 +17,42 @@ export type AuthGuardResult =
   | { ok: true; ctx: AuthContext }
   | { ok: false; response: NextResponse<ApiErrorBody> };
 
+import { getEnv } from "@/lib/env";
+
+const globalForMigrate = globalThis as unknown as {
+  __attendanceMigratedDbs?: WeakSet<DatabaseClient>;
+  __attendanceMigratePromises?: WeakMap<DatabaseClient, Promise<void>>;
+};
+
 export async function getReadyDb(): Promise<DatabaseClient> {
+  const env = getEnv();
   const db = getDb();
-  if (db.driver === "pglite") {
-    await runMigrations(db);
+  const shouldAutoMigrate = db.driver === "pglite" || env.AUTO_MIGRATE;
+
+  if (!shouldAutoMigrate) return db;
+
+  if (!globalForMigrate.__attendanceMigratedDbs) {
+    globalForMigrate.__attendanceMigratedDbs = new WeakSet();
   }
+  if (!globalForMigrate.__attendanceMigratePromises) {
+    globalForMigrate.__attendanceMigratePromises = new WeakMap();
+  }
+
+  if (!globalForMigrate.__attendanceMigratedDbs.has(db)) {
+    let p = globalForMigrate.__attendanceMigratePromises.get(db);
+    if (!p) {
+      p = runMigrations(db)
+        .then(() => {
+          globalForMigrate.__attendanceMigratedDbs?.add(db);
+        })
+        .finally(() => {
+          globalForMigrate.__attendanceMigratePromises?.delete(db);
+        });
+      globalForMigrate.__attendanceMigratePromises.set(db, p);
+    }
+    await p;
+  }
+
   return db;
 }
 

@@ -21,6 +21,20 @@ export interface DatabaseClient {
   close(): Promise<void>;
 }
 
+function shouldUseCloudSsl(connectionString: string): boolean {
+  const lower = connectionString.toLowerCase();
+  if (lower.includes("sslmode=disable")) return false;
+  return (
+    lower.includes("sslmode=require") ||
+    lower.includes("neon.tech") ||
+    lower.includes("supabase.co") ||
+    lower.includes("supabase.com") ||
+    lower.includes("render.com") ||
+    lower.includes("aivencloud.com") ||
+    lower.includes("rlwy.net")
+  );
+}
+
 class PgDatabaseClient implements DatabaseClient {
   public readonly driver = "pg" as const;
   private readonly pool: Pool;
@@ -28,9 +42,12 @@ class PgDatabaseClient implements DatabaseClient {
   constructor(connectionString: string) {
     this.pool = new Pool({
       connectionString,
-      max: 10,
+      max: process.env.NODE_ENV === "production" ? 5 : 10,
       idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 5_000,
+      connectionTimeoutMillis: 8_000,
+      ...(shouldUseCloudSsl(connectionString)
+        ? { ssl: { rejectUnauthorized: false } }
+        : {}),
     });
   }
 

@@ -4,7 +4,7 @@ import type { InstitutionBranding } from "@/lib/env";
 
 interface AdminNavProps {
   branding: InstitutionBranding;
-  activeTab: "import" | "venues" | "timetable";
+  activeTab: "import" | "venues" | "timetable" | "face";
 }
 
 export function AdminNav({ branding, activeTab }: AdminNavProps) {
@@ -12,6 +12,7 @@ export function AdminNav({ branding, activeTab }: AdminNavProps) {
     { key: "import" as const, label: "Portal Import & Overview", href: "/admin" },
     { key: "venues" as const, label: "Venues", href: "/admin/venues" },
     { key: "timetable" as const, label: "Timetable Slots", href: "/admin/timetable" },
+    { key: "face" as const, label: "Face & Thresholds", href: "/admin/face-thresholds" },
   ];
 
   return (

@@ -79,6 +79,41 @@ export function LecturerWorkspace({
   const [resVenueId, setResVenueId] = useState(venues[0]?.id ?? "");
   const [resReason, setResReason] = useState("");
 
+  const [overrideTargetId, setOverrideTargetId] = useState<string | null>(null);
+  const [overrideMatric, setOverrideMatric] = useState("");
+  const [overrideReason, setOverrideReason] = useState("dead_battery");
+  const [overrideNote, setOverrideNote] = useState("");
+
+  async function handleOverrideSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!overrideTargetId) return;
+    setBusyId(overrideTargetId);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/sessions/${overrideTargetId}/override`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-csrf-token": csrfToken },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          student_id_or_matric: overrideMatric,
+          reason_code: overrideReason,
+          note: overrideNote || undefined,
+        }),
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body?.error?.message ?? "Override failed");
+      setOverrideTargetId(null);
+      setOverrideMatric("");
+      setOverrideNote("");
+      setNotice(body.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Manual override failed");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   function fmtTime(iso: string) {
     return new Intl.DateTimeFormat("en-NG", {
       timeZone: timezone,
@@ -328,8 +363,74 @@ export function LecturerWorkspace({
                 </button>
               </div>
             ) : null}
+
+            {s.state === "open" || s.state === "closed" ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setOverrideTargetId(overrideTargetId === s.id ? null : s.id);
+                  setCancelTargetId(null);
+                  setRescheduleTargetId(null);
+                }}
+                className="min-h-10 px-3 py-2 rounded-xl text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 cursor-pointer"
+              >
+                Manual Override
+              </button>
+            ) : null}
           </div>
         </div>
+
+        {overrideTargetId === s.id ? (
+          <form onSubmit={handleOverrideSubmit} className="pt-3 border-t border-slate-100 space-y-2">
+            <p className="text-xs font-semibold text-slate-800">
+              Individual Manual Override (Audited &amp; Capped per Semester — No Bulk Mark)
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input
+                required
+                value={overrideMatric}
+                onChange={(e) => setOverrideMatric(e.target.value)}
+                placeholder="Student Matric No (e.g. TU/2023/CSC/0042)"
+                className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono"
+              />
+              <select
+                value={overrideReason}
+                onChange={(e) => setOverrideReason(e.target.value)}
+                className="rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white"
+              >
+                <option value="dead_battery">Dead battery</option>
+                <option value="lost_phone">Lost phone</option>
+                <option value="technical_failure">Technical failure</option>
+                <option value="non_biometric_verified">Non-biometric verified</option>
+                <option value="medical_exception">Medical exception</option>
+                <option value="other">Other</option>
+              </select>
+              <input
+                value={overrideNote}
+                onChange={(e) => setOverrideNote(e.target.value)}
+                placeholder="Optional note"
+                className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
+              />
+            </div>
+            <div className="flex gap-2 justify-end">
+              <button
+                type="button"
+                onClick={() => setOverrideTargetId(null)}
+                className="px-3 py-1.5 text-xs text-slate-600 cursor-pointer"
+              >
+                Dismiss
+              </button>
+              <button
+                type="submit"
+                disabled={busyId === s.id}
+                className="px-4 py-1.5 rounded-lg text-xs font-semibold text-white cursor-pointer"
+                style={{ backgroundColor: "var(--brand-primary)" }}
+              >
+                Submit Override
+              </button>
+            </div>
+          </form>
+        ) : null}
 
         {cancelTargetId === s.id ? (
           <form onSubmit={handleCancelSubmit} className="pt-3 border-t border-slate-100 space-y-2">
