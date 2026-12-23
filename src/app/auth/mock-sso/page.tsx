@@ -46,7 +46,7 @@ export default async function MockSsoPage({ searchParams }: MockSsoPageProps) {
             {MOCK_SSO_IDENTITIES.map((identity) => {
               const callbackHref = `/api/auth/callback?state=${encodeURIComponent(state)}&identity=${encodeURIComponent(identity.portalRef)}`;
               return (
-                <Link
+                <a
                   key={identity.portalRef}
                   href={callbackHref}
                   className="flex items-center justify-between gap-3 w-full min-h-14 rounded-xl border border-slate-200 px-4 py-3 hover:border-sky-600 hover:bg-sky-50/50 transition"
@@ -63,7 +63,7 @@ export default async function MockSsoPage({ searchParams }: MockSsoPageProps) {
                   >
                     {identity.role}
                   </span>
-                </Link>
+                </a>
               );
             })}
           </div>

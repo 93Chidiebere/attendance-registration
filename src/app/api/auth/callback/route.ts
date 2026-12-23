@@ -7,7 +7,7 @@ import { writeAuditLog } from "@/lib/audit/logger";
 import { getReadyDb } from "@/lib/auth/rbac";
 import { checkRateLimit, rateLimitExceededResponse } from "@/lib/security/rate-limit";
 import { recordRateLimitHit } from "@/lib/observability/metrics";
-import { getClientIp } from "@/lib/request";
+import { getClientIp, getPublicOrigin } from "@/lib/request";
 import { jsonError } from "@/lib/api/errors";
 import { logger } from "@/lib/logger";
 
@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
     const sessionToken = createSessionToken(user);
     const csrfToken = generateCsrfToken();
 
-    const destination = new URL(returnTo, req.nextUrl.origin);
+    const destination = new URL(returnTo, getPublicOrigin(req));
     const res = NextResponse.redirect(destination, { status: 302 });
     attachSessionCookie(res, sessionToken);
     attachCsrfCookie(res, csrfToken);

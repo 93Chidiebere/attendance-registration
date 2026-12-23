@@ -1,12 +1,10 @@
 import { cookies } from "next/headers";
 import Image from "next/image";
-import Link from "next/link";
 import { getInstitutionBranding } from "@/lib/env";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth/session";
 import { CSRF_COOKIE_NAME } from "@/lib/auth/csrf";
 import { findUserById } from "@/lib/auth/users";
-import { getDb } from "@/lib/db/client";
-import { runMigrations } from "@/lib/db/migrate";
+import { getReadyDb } from "@/lib/auth/rbac";
 import { getRuntimeConfig } from "@/lib/config/service";
 import { listUserNotifications } from "@/lib/notifications/service";
 import { DashboardShell } from "@/components/DashboardShell";
@@ -21,10 +19,7 @@ export default async function HomePage() {
   const claims = rawSession ? verifySessionToken(rawSession) : null;
 
   if (claims) {
-    const db = getDb();
-    if (db.driver === "pglite") {
-      await runMigrations(db);
-    }
+    const db = await getReadyDb();
     const user = await findUserById(db, claims.sub);
 
     if (user && user.status === "active") {
@@ -111,13 +106,13 @@ export default async function HomePage() {
           </p>
 
           <div className="mt-8 w-full max-w-sm">
-            <Link
+            <a
               href="/api/auth/login?returnTo=/"
               className="flex items-center justify-center w-full min-h-12 px-6 py-3.5 rounded-xl text-base font-semibold text-slate-950 shadow-lg transition hover:brightness-105 active:scale-[0.99]"
               style={{ backgroundColor: "var(--brand-gold)" }}
             >
               Sign in with University Portal (SSO)
-            </Link>
+            </a>
             <p className="mt-3 text-xs text-slate-200/90">
               Your matric or staff number is verified directly from your university portal login.
               Sign out when using a shared phone.
