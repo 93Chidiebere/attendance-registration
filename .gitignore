@@ -22,5 +22,5 @@ test-results/
 .DS_Store
 *.log
 npm-debug.log*
-.tsbuildinfo
+*.tsbuildinfo
 next-env.d.ts
