@@ -161,6 +161,8 @@ export function StudentScanner({
         setStage("ready_to_submit");
         if (data.proximityEnforcementEnabled) {
           captureGeolocation();
+        } else {
+          setGeoState({ status: "unavailable" });
         }
       } catch {
         setErrorInfo({
@@ -541,18 +543,18 @@ export function StudentScanner({
             <LivenessCameraCapture
               prompt={validated.livenessChallenge.prompt}
               instruction={validated.livenessChallenge.instruction}
-              busy={geoState.status === "pending"}
+              busy={validated.proximityEnforcementEnabled && geoState.status === "pending"}
               onCaptureComplete={(frames) => void handleConfirmSubmit(frames)}
             />
           ) : (
             <button
               type="button"
-              disabled={geoState.status === "pending"}
+              disabled={validated.proximityEnforcementEnabled && geoState.status === "pending"}
               onClick={() => void handleConfirmSubmit()}
               className="w-full min-h-12 rounded-xl text-base font-bold text-white shadow cursor-pointer disabled:opacity-60"
               style={{ backgroundColor: "var(--brand-primary)" }}
             >
-              {geoState.status === "pending"
+              {validated.proximityEnforcementEnabled && geoState.status === "pending"
                 ? "Checking Proximity..."
                 : validated.faceStatus === "opted_out"
                   ? "Submit for Supervised Non-Biometric Verification"
