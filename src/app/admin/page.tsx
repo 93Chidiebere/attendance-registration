@@ -2,8 +2,10 @@ import { redirect } from "next/navigation";
 import { getInstitutionBranding } from "@/lib/env";
 import { getServerSession } from "@/lib/auth/server-session";
 import { getFacultyRollup } from "@/lib/academics/queries";
+import { evaluatePilotReadiness } from "@/lib/ops/readiness";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { PortalImportPanel } from "@/components/admin/PortalImportPanel";
+import { PilotReadinessCard } from "@/components/admin/PilotReadinessCard";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +16,7 @@ export default async function AdminHomePage() {
   if (!user) redirect("/api/auth/login?returnTo=/admin");
   if (user.role !== "admin") redirect("/");
 
-  const [countsRes, faculties] = await Promise.all([
+  const [countsRes, faculties, readinessReport] = await Promise.all([
     db.query<{
       students: number;
       courses: number;
@@ -32,6 +34,7 @@ export default async function AdminHomePage() {
         (SELECT COUNT(*)::int FROM timetable_slots) AS slots
     `),
     getFacultyRollup(db),
+    evaluatePilotReadiness(db),
   ]);
 
   const counts = countsRes.rows[0] ?? {
@@ -46,7 +49,8 @@ export default async function AdminHomePage() {
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
       <AdminNav branding={branding} activeTab="import" />
-      <main className="max-w-5xl w-full mx-auto px-4 py-6 flex-1">
+      <main className="max-w-5xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
+        <PilotReadinessCard initialReport={readinessReport} />
         <PortalImportPanel
           csrfToken={csrfToken}
           initialCounts={counts}

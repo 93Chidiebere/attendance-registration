@@ -15,6 +15,7 @@
     "seed:generate": "tsx seeds/trinity-pilot-dataset/generate.ts",
     "sessions:sweep": "tsx src/lib/sessions/cron-sweep.ts",
     "drill:backup": "tsx scripts/backup-restore-drill.ts",
+    "pilot:dry-run": "tsx scripts/pilot-dry-run.ts",
     "test": "vitest run tests/unit tests/integration",
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",

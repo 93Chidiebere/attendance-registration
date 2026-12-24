@@ -149,7 +149,7 @@ export function DashboardShell({
                 Authoritative Server Clock ({branding.timezone})
               </p>
               <p className="text-sm font-semibold text-slate-900 mt-1">{serverTimeFormatted}</p>
-              <p className="text-xs text-emerald-700 mt-1">Phase 9 Hardened &amp; Monitored</p>
+              <p className="text-xs text-emerald-700 mt-1">Phase 10 Pilot Ready</p>
             </div>
           </div>
 
