@@ -53,7 +53,7 @@ export interface ProximityVerifier {
 }
 
 export interface ProximityPolicyOutcome {
-  confidence: ProximityConfidence;
+  confidence: ProximityConfidence | "unchecked";
   action: "accept" | "pending_review" | "reject";
   networkMatched: boolean;
   distanceToVenueM: number | null;

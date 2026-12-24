@@ -159,7 +159,9 @@ export function StudentScanner({
             : `idem-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
         setIdempotencyKey(idemKey);
         setStage("ready_to_submit");
-        captureGeolocation();
+        if (data.proximityEnforcementEnabled) {
+          captureGeolocation();
+        }
       } catch {
         setErrorInfo({
           code: "NETWORK_ERROR",
@@ -482,25 +484,34 @@ export function StudentScanner({
               Attempt ticket active for {validated.ttlSeconds}s, bound to your authenticated account
               (<span className="font-mono font-semibold text-slate-900">{user.matricOrStaffNo}</span>).
             </p>
-            <p>
-              Proximity check:{" "}
-              {geoState.status === "pending" ? (
-                <span className="font-semibold text-sky-800">Reading campus location signal...</span>
-              ) : geoState.status === "granted" ? (
+            {validated.proximityEnforcementEnabled ? (
+              <p>
+                Proximity check:{" "}
+                {geoState.status === "pending" ? (
+                  <span className="font-semibold text-sky-800">Reading campus location signal...</span>
+                ) : geoState.status === "granted" ? (
+                  <span className="font-semibold text-emerald-700">
+                    Location captured (±{geoState.accuracyM ?? "?"} m)
+                  </span>
+                ) : geoState.status === "denied" ? (
+                  <span className="font-semibold text-amber-800">
+                    Location permission denied — will fall back to Pending review if on venue Wi-Fi or
+                    fresh scan.
+                  </span>
+                ) : (
+                  <span className="font-semibold text-amber-800">
+                    Location unavailable — server will verify via venue Wi-Fi or mark Pending review.
+                  </span>
+                )}
+              </p>
+            ) : (
+              <p>
+                Presence check:{" "}
                 <span className="font-semibold text-emerald-700">
-                  Location captured (±{geoState.accuracyM ?? "?"} m)
+                  Verified via live rotating QR (GPS proximity suspended).
                 </span>
-              ) : geoState.status === "denied" ? (
-                <span className="font-semibold text-amber-800">
-                  Location permission denied — will fall back to Pending review if on venue Wi-Fi or
-                  fresh scan.
-                </span>
-              ) : (
-                <span className="font-semibold text-amber-800">
-                  Location unavailable — server will verify via venue Wi-Fi or mark Pending review.
-                </span>
-              )}
-            </p>
+              </p>
+            )}
           </div>
 
           {validated.faceVerificationEnabled &&

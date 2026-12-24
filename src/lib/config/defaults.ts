@@ -22,6 +22,7 @@ export const runtimeConfigSchema = z.object({
   SCAN_WINDOW_MIN: z.number().int().min(5).max(240).default(45),
   AUTO_CLOSE_GRACE_MIN: z.number().int().min(0).max(120).default(10),
   DEVICE_MAX_STUDENTS_PER_SESSION: z.number().int().min(1).max(50).default(1),
+  PROXIMITY_ENFORCEMENT_ENABLED: z.boolean().default(false),
   GPS_TOLERANCE_M: z.number().min(10).max(2000).default(50),
   GPS_MAX_ACCEPTED_ACCURACY_M: z.number().min(10).max(2000).default(100),
   CAMPUS_MAX_DISTANCE_M: z.number().min(100).max(10000).default(500),

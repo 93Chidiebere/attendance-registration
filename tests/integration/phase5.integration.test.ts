@@ -89,6 +89,7 @@ describe("Phase 5 Proximity Confidence & Review Queue Integration Tests", () => 
     await runMigrations(db);
     // Phase 5 tests proximity confidence in isolation before Phase 6 face verification
     await setRuntimeConfigSetting(db, { key: "FACE_VERIFICATION_ENABLED", value: false });
+    await setRuntimeConfigSetting(db, { key: "PROXIMITY_ENFORCEMENT_ENABLED", value: true });
 
     const adapter = CsvPortalAdapter.fromDirectory(
       path.resolve(process.cwd(), "seeds/trinity-pilot-dataset"),

@@ -36,6 +36,7 @@ export interface ValidateScanResult {
   ticketId: string | null;
   expiresAt: string | null;
   ttlSeconds: number | null;
+  proximityEnforcementEnabled: boolean;
   faceVerificationEnabled: boolean;
   faceStatus: "active" | "opted_out" | "not_enrolled" | "pending_admin_review" | "revoked";
   livenessChallenge: {
@@ -188,6 +189,7 @@ export async function validateScanToken(
       ticketId: null,
       expiresAt: null,
       ttlSeconds: null,
+      proximityEnforcementEnabled: cfg.PROXIMITY_ENFORCEMENT_ENABLED,
       faceVerificationEnabled: cfg.FACE_VERIFICATION_ENABLED,
       faceStatus: "active",
       livenessChallenge: null,
@@ -261,6 +263,7 @@ export async function validateScanToken(
     ticketId: ticket.id,
     expiresAt: expiresAt.toISOString(),
     ttlSeconds: cfg.ATTEMPT_TICKET_TTL_SECONDS,
+    proximityEnforcementEnabled: cfg.PROXIMITY_ENFORCEMENT_ENABLED,
     faceVerificationEnabled: cfg.FACE_VERIFICATION_ENABLED,
     faceStatus,
     livenessChallenge,
@@ -488,7 +491,7 @@ export async function submitAttendanceAttempt(
     now,
   });
 
-  // Step B: Proximity confidence evaluation
+  // Step B: Proximity confidence evaluation (configurable via PROXIMITY_ENFORCEMENT_ENABLED)
   const clientProximity: ClientProximityPayload = params.proximity ?? {
     locationStatus: "unavailable",
     lat: null,
@@ -496,22 +499,32 @@ export async function submitAttendanceAttempt(
     accuracyM: null,
   };
 
-  const proximityOutcome = await runProximityVerification({
-    requestIp: params.ip,
-    venue: {
-      id: session.venue_id,
-      name: session.venue_name,
-      lat: session.venue_lat,
-      lng: session.venue_lng,
-      toleranceM: session.venue_tolerance_m ?? cfg.GPS_TOLERANCE_M,
-      networkCidrs: session.venue_network_cidrs ?? [],
-      proximityPolicy: session.venue_proximity_policy ?? { mode: "standard" },
-    },
-    client: clientProximity,
-    tokenFresh: ticket.token_fresh,
-    gpsMaxAcceptedAccuracyM: cfg.GPS_MAX_ACCEPTED_ACCURACY_M,
-    campusMaxDistanceM: cfg.CAMPUS_MAX_DISTANCE_M,
-  });
+  const proximityOutcome = cfg.PROXIMITY_ENFORCEMENT_ENABLED
+    ? await runProximityVerification({
+        requestIp: params.ip,
+        venue: {
+          id: session.venue_id,
+          name: session.venue_name,
+          lat: session.venue_lat,
+          lng: session.venue_lng,
+          toleranceM: session.venue_tolerance_m ?? cfg.GPS_TOLERANCE_M,
+          networkCidrs: session.venue_network_cidrs ?? [],
+          proximityPolicy: session.venue_proximity_policy ?? { mode: "standard" },
+        },
+        client: clientProximity,
+        tokenFresh: ticket.token_fresh,
+        gpsMaxAcceptedAccuracyM: cfg.GPS_MAX_ACCEPTED_ACCURACY_M,
+        campusMaxDistanceM: cfg.CAMPUS_MAX_DISTANCE_M,
+      })
+    : {
+        confidence: "unchecked" as const,
+        action: "accept" as const,
+        networkMatched: false,
+        distanceToVenueM: null,
+        flags: [] as string[],
+        reason: "Verified via live rotating QR (proximity enforcement suspended).",
+        signals: [],
+      };
 
   const combinedFlags = Array.from(
     new Set([
