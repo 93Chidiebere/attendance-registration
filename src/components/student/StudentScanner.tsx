@@ -461,7 +461,7 @@ export function StudentScanner({
           <div className="mx-auto h-10 w-10 rounded-full border-4 border-slate-200 border-t-[#12416C] animate-spin" />
           <p className="text-sm font-semibold text-slate-900">
             {stage === "validating"
-              ? "Verifying QR code & course registration..."
+              ? "Verifying live classroom QR code..."
               : "Recording attendance with server timestamp..."}
           </p>
         </section>
@@ -472,7 +472,7 @@ export function StudentScanner({
         <section className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs space-y-4">
           <div>
             <span className="inline-block text-xs font-semibold uppercase px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900">
-              QR Verified &middot; Registered
+              QR Verified
             </span>
             <h2 className="mt-2 text-xl font-bold text-slate-900">
               {validated.session.courseCode} ({validated.session.section})

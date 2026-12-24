@@ -31,6 +31,19 @@ export interface AttendanceRecordSummary {
   flags: string[];
 }
 
+export const UNREGISTERED_ATTENDEE_FLAG = "unregistered_attendee";
+
+/**
+ * Strip internal staff-only flags from student-facing API responses so unregistered
+ * attendees are silently recorded in PostgreSQL without alerting the student.
+ */
+function sanitizeRecordForStudent(record: AttendanceRecordSummary): AttendanceRecordSummary {
+  return {
+    ...record,
+    flags: record.flags.filter((f) => f !== UNREGISTERED_ATTENDEE_FLAG),
+  };
+}
+
 export interface ValidateScanResult {
   alreadyMarked: boolean;
   ticketId: string | null;
@@ -148,20 +161,24 @@ export async function validateScanToken(
     throw new DomainError(tokenCheck.code, tokenCheck.reason, 400);
   }
 
-  // Verify student registration in this course offering (Section 5 & 17)
-  const regRes = await db.query<{ id: string }>(
-    `SELECT id FROM registrations
-      WHERE offering_id = $1 AND student_id = $2 AND status = 'registered'
-      LIMIT 1`,
-    [session.offering_id, params.student.id],
-  );
-  if (regRes.rows.length === 0) {
-    throw new DomainError(
-      "NOT_REGISTERED",
-      `You are not registered for ${session.course_code} (${session.section}). If you recently added or carried over this course, speak to your lecturer or submit a portal registration check.`,
-      403,
-      { courseCode: session.course_code, offeringId: session.offering_id },
+  // Check student registration in this course offering.
+  // When ALLOW_UNREGISTERED_ATTENDANCE is enabled (ADR-007), unregistered students are allowed
+  // to scan normally and are silently tagged 'unregistered_attendee' in PostgreSQL at submit.
+  if (!cfg.ALLOW_UNREGISTERED_ATTENDANCE) {
+    const regRes = await db.query<{ id: string }>(
+      `SELECT id FROM registrations
+        WHERE offering_id = $1 AND student_id = $2 AND status = 'registered'
+        LIMIT 1`,
+      [session.offering_id, params.student.id],
     );
+    if (regRes.rows.length === 0) {
+      throw new DomainError(
+        "NOT_REGISTERED",
+        `You are not registered for ${session.course_code} (${session.section}). If you recently added or carried over this course, speak to your lecturer or submit a portal registration check.`,
+        403,
+        { courseCode: session.course_code, offeringId: session.offering_id },
+      );
+    }
   }
 
   const sessionSummary = {
@@ -194,7 +211,7 @@ export async function validateScanToken(
       faceStatus: "active",
       livenessChallenge: null,
       session: sessionSummary,
-      existingRecord: existing,
+      existingRecord: sanitizeRecordForStudent(existing),
     };
   }
 
@@ -375,6 +392,7 @@ export async function submitAttendanceAttempt(
   // Load session + venue proximity configuration
   const sessRes = await db.query<{
     id: string;
+    offering_id: string;
     state: string;
     opened_at: string | Date | null;
     scheduled_start: string | Date;
@@ -388,7 +406,7 @@ export async function submitAttendanceAttempt(
     venue_network_cidrs: string[];
     venue_proximity_policy: VenueProximityTarget["proximityPolicy"] | null;
   }>(
-    `SELECT cs.id, cs.state, cs.opened_at, cs.scheduled_start,
+    `SELECT cs.id, cs.offering_id, cs.state, cs.opened_at, cs.scheduled_start,
             c.code AS course_code, c.title AS course_title,
             v.id AS venue_id, v.name AS venue_name,
             v.lat AS venue_lat, v.lng AS venue_lng,
@@ -426,7 +444,7 @@ export async function submitAttendanceAttempt(
       if (existingRes.rows[0]) {
         return {
           idempotent: true,
-          record: existingRes.rows[0],
+          record: sanitizeRecordForStudent(existingRes.rows[0]),
           session: {
             id: session.id,
             courseCode: session.course_code,
@@ -469,6 +487,24 @@ export async function submitAttendanceAttempt(
   }
 
   const cfg = await getRuntimeConfig(db);
+
+  // Check whether student is registered for this offering (silently tag if unregistered & allowed)
+  const regCheckRes = await db.query<{ id: string }>(
+    `SELECT id FROM registrations
+      WHERE offering_id = $1 AND student_id = $2 AND status = 'registered'
+      LIMIT 1`,
+    [session.offering_id, params.student.id],
+  );
+  const isRegistered = regCheckRes.rows.length > 0;
+  if (!isRegistered && !cfg.ALLOW_UNREGISTERED_ATTENDANCE) {
+    throw new DomainError(
+      "NOT_REGISTERED",
+      `You are not registered for ${session.course_code}.`,
+      403,
+      { courseCode: session.course_code, offeringId: session.offering_id },
+    );
+  }
+
   const timing = evaluateAttendanceTiming({
     openedAt: session.opened_at ? new Date(session.opened_at) : null,
     scheduledStart: new Date(session.scheduled_start),
@@ -530,6 +566,7 @@ export async function submitAttendanceAttempt(
     new Set([
       ...proximityOutcome.flags,
       ...faceOutcome.flags,
+      ...(!isRegistered ? [UNREGISTERED_ATTENDEE_FLAG] : []),
       ...(timing.status === "late" &&
       (proximityOutcome.action === "pending_review" || faceOutcome.mode === "opted_out")
         ? ["arrived_late"]
@@ -708,6 +745,7 @@ export async function submitAttendanceAttempt(
           distance_to_venue_m: proximityOutcome.distanceToVenueM,
           face_score: faceOutcome.faceScore,
           liveness_passed: faceOutcome.livenessPassed,
+          registered: isRegistered,
           flags: record.flags,
           verification_method: "scan",
         },
@@ -738,7 +776,7 @@ export async function submitAttendanceAttempt(
 
   return {
     idempotent: txResult.idempotent,
-    record: txResult.record,
+    record: sanitizeRecordForStudent(txResult.record),
     session: {
       id: session.id,
       courseCode: session.course_code,
@@ -851,6 +889,9 @@ export async function getSessionAttendanceForStaff(
     pendingReview: recordsRes.rows.filter((r) => r.status === "pending_review").length,
     leftEarly: recordsRes.rows.filter((r) => r.status === "left_early").length,
     rejected: recordsRes.rows.filter((r) => r.status === "rejected").length,
+    unregisteredAttendees: recordsRes.rows.filter((r) =>
+      r.flags.includes(UNREGISTERED_ATTENDEE_FLAG),
+    ).length,
     totalCheckedIn: recordsRes.rows.filter((r) =>
       ["present", "late", "pending_review", "left_early"].includes(r.status),
     ).length,

@@ -320,7 +320,8 @@ describe("Phase 4 Student Scan Flow, Idempotency & Abuse Integration Tests", () 
       nowMs: at5Min.getTime(),
     });
 
-    // 1. Unregistered student -> NOT_REGISTERED (403)
+    // 1. Strict mode (ALLOW_UNREGISTERED_ATTENDANCE = false) blocks unregistered student -> 403 NOT_REGISTERED
+    await setRuntimeConfigSetting(db, { key: "ALLOW_UNREGISTERED_ATTENDANCE", value: false });
     await expect(
       validateScanToken(db, {
         token: qr5.token,
@@ -330,6 +331,48 @@ describe("Phase 4 Student Scan Flow, Idempotency & Abuse Integration Tests", () 
         now: at5Min,
       }),
     ).rejects.toMatchObject({ code: "NOT_REGISTERED", status: 403 });
+
+    // Restore default silent capture mode (ALLOW_UNREGISTERED_ATTENDANCE = true) and verify
+    // unregistered student is admitted silently while tagged 'unregistered_attendee' in PostgreSQL.
+    await setRuntimeConfigSetting(db, { key: "ALLOW_UNREGISTERED_ATTENDANCE", value: true });
+    const unregVal = await validateScanToken(db, {
+      token: qr5.token,
+      student: unregisteredBusStudent,
+      rawDeviceId: "phone-bus-student",
+      ip: "10.20.3.99",
+      now: at5Min,
+    });
+    expect(unregVal.ticketId).toBeTruthy();
+
+    const unregSub = await submitAttendanceAttempt(db, {
+      ticketId: unregVal.ticketId!,
+      student: unregisteredBusStudent,
+      rawDeviceId: "phone-bus-student",
+      ip: "10.20.3.99",
+      userAgent: "Android Chrome",
+      now: new Date(at5Min.getTime() + 1_500),
+    });
+    expect(unregSub.record.status).toBe("present");
+    // Student-facing payload must NOT reveal 'unregistered_attendee'
+    expect(unregSub.record.flags).not.toContain("unregistered_attendee");
+    expect(unregSub.message.toLowerCase()).not.toContain("unregistered");
+
+    // Database and staff view MUST record 'unregistered_attendee' silently
+    const dbUnregRes = await db.query<{ flags: string[] }>(
+      `SELECT flags FROM attendance_records WHERE id = $1`,
+      [unregSub.record.id],
+    );
+    expect(dbUnregRes.rows[0]!.flags).toContain("unregistered_attendee");
+
+    const staffRosterRes = await sessionAttendanceGet(
+      makeAuthedRequest(
+        `http://localhost:3000/api/sessions/${csc301SessionId}/attendance`,
+        cscLecturer,
+      ),
+      { params: Promise.resolve({ id: csc301SessionId }) },
+    );
+    const staffRoster = await staffRosterRes.json();
+    expect(staffRoster.counts.unregisteredAttendees).toBeGreaterThanOrEqual(1);
 
     // 2. Expired QR token (+40s later) -> TOKEN_EXPIRED
     await expect(

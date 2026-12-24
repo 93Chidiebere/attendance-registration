@@ -36,6 +36,7 @@ export interface PilotReadinessReport {
     scanWindowMin: number;
     faceVerificationEnabled: boolean;
     proximityEnforcementEnabled: boolean;
+    allowUnregisteredAttendance: boolean;
     attemptRateLimitPerDevice: number;
     retentionFaceCaptureDays: number;
   };
@@ -243,6 +244,7 @@ export async function evaluatePilotReadiness(
       scanWindowMin: cfg.SCAN_WINDOW_MIN,
       faceVerificationEnabled: cfg.FACE_VERIFICATION_ENABLED,
       proximityEnforcementEnabled: cfg.PROXIMITY_ENFORCEMENT_ENABLED,
+      allowUnregisteredAttendance: cfg.ALLOW_UNREGISTERED_ATTENDANCE,
       attemptRateLimitPerDevice: cfg.ATTEMPT_RATE_LIMIT_PER_DEVICE,
       retentionFaceCaptureDays: cfg.RETENTION_FACE_CAPTURE_DAYS,
     },
