@@ -200,6 +200,12 @@ export function DashboardShell({
                   Manage Timetable
                 </Link>
                 <Link
+                  href="/admin/face-thresholds"
+                  className="min-h-10 px-4 py-2 rounded-xl text-sm font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 inline-flex items-center"
+                >
+                  Face Enrolments &amp; Calibration
+                </Link>
+                <Link
                   href="/hod/reschedules"
                   className="min-h-10 px-4 py-2 rounded-xl text-sm font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 inline-flex items-center"
                 >

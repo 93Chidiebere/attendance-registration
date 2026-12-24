@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { requireAuth } from "@/lib/auth/rbac";
 import { DomainError } from "@/lib/sessions/service";
-import { issueSessionQrSnapshot } from "@/lib/qr/service";
+import { getCheckedInCountSafe, issueSessionQrSnapshot } from "@/lib/qr/service";
 import { jsonError } from "@/lib/api/errors";
 
 export const dynamic = "force-dynamic";
@@ -42,17 +42,20 @@ export async function GET(req: NextRequest, context: RouteContext) {
   const encoder = new TextEncoder();
   let timer: ReturnType<typeof setTimeout> | null = null;
   let heartbeat: ReturnType<typeof setInterval> | null = null;
+  let headcountPoller: ReturnType<typeof setInterval> | null = null;
   let closed = false;
 
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
       let emittedCount = 0;
+      let lastCheckedInCount = firstSnapshot.checkedInCount;
 
       const cleanup = () => {
         if (closed) return;
         closed = true;
         if (timer) clearTimeout(timer);
         if (heartbeat) clearInterval(heartbeat);
+        if (headcountPoller) clearInterval(headcountPoller);
         try {
           controller.close();
         } catch {
@@ -81,6 +84,7 @@ export async function GET(req: NextRequest, context: RouteContext) {
               sessionId: id,
               user: auth.ctx.user,
             });
+            lastCheckedInCount = next.checkedInCount;
             emittedCount++;
             sendEvent("token", next);
             scheduleNext(next.remainingSeconds);
@@ -106,7 +110,7 @@ export async function GET(req: NextRequest, context: RouteContext) {
       sendEvent("token", firstSnapshot);
       scheduleNext(firstSnapshot.remainingSeconds);
 
-      // Keepalive comment every 10s so intermediate proxies keep the stream open
+      // Keepalive comment every 10s + live headcount diff push every 2s
       if (maxEvents === null) {
         heartbeat = setInterval(() => {
           if (closed) return;
@@ -116,12 +120,26 @@ export async function GET(req: NextRequest, context: RouteContext) {
             cleanup();
           }
         }, 10_000);
+
+        headcountPoller = setInterval(async () => {
+          if (closed) return;
+          try {
+            const count = await getCheckedInCountSafe(auth.ctx.db, id);
+            if (!closed && count !== lastCheckedInCount) {
+              lastCheckedInCount = count;
+              sendEvent("headcount", { checkedInCount: count });
+            }
+          } catch {
+            // Transient DB blip; next tick or token rotation will reconcile
+          }
+        }, 2_000);
       }
     },
     cancel() {
       closed = true;
       if (timer) clearTimeout(timer);
       if (heartbeat) clearInterval(heartbeat);
+      if (headcountPoller) clearInterval(headcountPoller);
     },
   });
 

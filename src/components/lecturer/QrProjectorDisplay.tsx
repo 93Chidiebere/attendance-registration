@@ -196,6 +196,22 @@ export function QrProjectorDisplay({
         }
       });
 
+      es.addEventListener("headcount", (event) => {
+        try {
+          const data = JSON.parse((event as MessageEvent<string>).data) as {
+            checkedInCount?: number;
+          };
+          if (typeof data.checkedInCount === "number") {
+            const nextCount = data.checkedInCount;
+            setSnapshot((prev) =>
+              prev.checkedInCount === nextCount ? prev : { ...prev, checkedInCount: nextCount },
+            );
+          }
+        } catch {
+          // Ignore malformed event
+        }
+      });
+
       es.addEventListener("session_closed", (event) => {
         isClosedRef.current = true;
         clearTimers();

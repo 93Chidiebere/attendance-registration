@@ -80,7 +80,7 @@ export async function authorizeLecturerForSessionQr(
   return row;
 }
 
-async function getCheckedInCountSafe(db: DatabaseClient, sessionId: string): Promise<number> {
+export async function getCheckedInCountSafe(db: DatabaseClient, sessionId: string): Promise<number> {
   try {
     const res = await db.query<{ c: number }>(
       `SELECT COUNT(*)::int AS c
