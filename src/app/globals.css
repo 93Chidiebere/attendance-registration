@@ -55,3 +55,12 @@ textarea:focus-visible,
     scroll-behavior: auto !important;
   }
 }
+
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+  .skip-link {
+    display: none !important;
+  }
+}

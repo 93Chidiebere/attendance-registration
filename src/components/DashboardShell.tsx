@@ -176,6 +176,12 @@ export function DashboardShell({
                 >
                   My Attendance %
                 </Link>
+                <Link
+                  href="/student/exam-pass"
+                  className="min-h-11 px-4 py-2.5 rounded-xl text-sm font-semibold text-amber-950 bg-amber-100 hover:bg-amber-200 inline-flex items-center"
+                >
+                  Exam QR Pass &amp; Profile
+                </Link>
               </>
             ) : null}
             {user.role === "admin" ? (
@@ -253,13 +259,21 @@ export function DashboardShell({
             ) : null}
 
             {["lecturer", "hod", "admin", "auditor"].includes(user.role) ? (
-              <Link
-                href="/reports"
-                className="min-h-10 px-4 py-2 rounded-xl text-sm font-semibold text-white inline-flex items-center"
-                style={{ backgroundColor: "var(--brand-accent)" }}
-              >
-                Reports &amp; CSV Export
-              </Link>
+              <>
+                <Link
+                  href="/exams"
+                  className="min-h-10 px-4 py-2 rounded-xl text-sm font-semibold text-amber-950 bg-amber-100 hover:bg-amber-200 inline-flex items-center"
+                >
+                  Examination Attendance
+                </Link>
+                <Link
+                  href="/reports"
+                  className="min-h-10 px-4 py-2 rounded-xl text-sm font-semibold text-white inline-flex items-center"
+                  style={{ backgroundColor: "var(--brand-accent)" }}
+                >
+                  Reports &amp; CSV Export
+                </Link>
+              </>
             ) : null}
           </div>
         </section>

@@ -32,6 +32,8 @@ export type ApiErrorCode =
   | "LOW_PROXIMITY"
   | "DEVICE_LIMIT"
   | "SESSION_CLOSED"
+  | "PASS_REVOKED"
+  | "ALREADY_ADMITTED"
   | "INTERNAL_ERROR";
 
 export interface ApiErrorBody {

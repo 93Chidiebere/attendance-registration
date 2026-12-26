@@ -36,6 +36,10 @@ export const BACKUP_TABLES_IN_ORDER = [
   "manual_overrides",
   "disputes",
   "lecturer_absent_reports",
+  "student_exam_passes",
+  "exam_sessions",
+  "exam_invigilators",
+  "exam_attendance_records",
 ] as const;
 
 export type BackupTableName = (typeof BACKUP_TABLES_IN_ORDER)[number];
